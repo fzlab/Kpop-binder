@@ -1,0 +1,73 @@
+:root {
+  /* Modo Claro */
+  --bg-main: #F9F8FC;
+  --bg-card: #FFFFFF;
+  --border-color: #E8E5F0;
+  --text-primary: #1E1B2E;
+  --text-secondary: #6B6682;
+
+  --brand-pink: #EC4899;
+  --brand-orange: #F97316;
+  --brand-gradient: linear-gradient(135deg, #EC4899 0%, #F97316 100%);
+
+  /* Badges Modo Claro */
+  --badge-wish-bg: #FCE7F3;
+  --badge-wish-text: #BE185D;
+  --badge-paid-bg: #FEF3C7;
+  --badge-paid-text: #B45309;
+  --badge-transit-bg: #E0F2FE;
+  --badge-transit-text: #0369A1;
+  --badge-received-bg: #DCFCE7;
+  --badge-received-text: #15803D;
+
+  --shadow-card: 0 4px 16px rgba(30, 27, 46, 0.05);
+  --shadow-fab: 0 8px 24px rgba(236, 72, 153, 0.35);
+}
+
+[data-theme="dark"] {
+  /* Modo Oscuro */
+  --bg-main: #12101C;
+  --bg-card: #1C1929;
+  --border-color: #2E2942;
+  --text-primary: #F4F3F8;
+  --text-secondary: #9E99B5;
+
+  --brand-pink: #F472B6;
+  --brand-orange: #FB923C;
+  --brand-gradient: linear-gradient(135deg, #F472B6 0%, #FB923C 100%);
+
+  /* Badges Modo Oscuro */
+  --badge-wish-bg: rgba(244, 114, 182, 0.16);
+  --badge-wish-text: #F9A8D4;
+  --badge-paid-bg: rgba(251, 191, 36, 0.16);
+  --badge-paid-text: #FCD34D;
+  --badge-transit-bg: rgba(56, 189, 248, 0.16);
+  --badge-transit-text: #7DD3FC;
+  --badge-received-bg: rgba(52, 211, 153, 0.16);
+  --badge-received-text: #6EE7B7;
+
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-fab: 0 8px 26px rgba(244, 114, 182, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  padding-bottom: 88px;
+  min-height: 100dvh;
+}
+
+.gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
