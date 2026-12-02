@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#EC4899" />
+  <title>K-Pop Binder & Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/photocard3d.css" />
+</head>
+<body>
+  <!-- Header superior -->
+  <header class="app-header">
+    <div class="header-brand">
+      <span class="brand-dot"></span>
+      <h1>K-Binder</h1>
+    </div>
+    <button id="themeToggle" class="icon-btn" aria-label="Cambiar tema" title="Modo Claro / Oscuro">
+      <span id="themeIcon">🌙</span>
+    </button>
+  </header>
+
+  <!-- Barra de resumen financiero rápido -->
+  <section class="summary-strip">
+    <div class="stat-pill">
+      <span class="stat-label">Invertido</span>
+      <strong id="statInvested" class="stat-value gradient-text">$0.00</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Wishlist</span>
+      <strong id="statWishlist" class="stat-value">$0.00</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">En camino</span>
+      <strong id="statTransit" class="stat-value">0</strong>
+    </div>
+  </section>
+
+  <!-- Contenido principal (Vistas SPA) -->
+  <main class="app-main">
+    <!-- VISTA 1: MI COLECCIÓN -->
+    <section id="view-collection" class="view active">
+      <div class="view-toolbar">
+        <h2>Mi Colección</h2>
+        <select id="filterCategory" class="select-compact">
+          <option value="all">Todo</option>
+          <option value="album">Álbumes</option>
+          <option value="photocard">Photocards</option>
+          <option value="lightstick">Lightsticks</option>
+          <option value="other">Otros</option>
+        </select>
+      </div>
+      <div id="collectionList" class="cards-grid"></div>
+    </section>
+
+    <!-- VISTA 2: GALERÍA DE PHOTOCARDS (BINDER 3D) -->
+    <section id="view-binder" class="view">
+      <div class="view-toolbar">
+        <h2>Photocard Binder</h2>
+        <select id="filterGroup" class="select-compact">
+          <option value="all">Todos los grupos</option>
+        </select>
+      </div>
+      <p class="view-hint">Toca una photocard para inspeccionarla en 3D ✨</p>
+      <div id="binderGrid" class="binder-grid"></div>
+    </section>
+
+    <!-- VISTA 3: PEDIDOS / RASTREO -->
+    <section id="view-orders" class="view">
+      <div class="view-toolbar">
+        <h2>Mis Pedidos</h2>
+        <select id="filterOrderStatus" class="select-compact">
+          <option value="all">Todos</option>
+          <option value="paid_unshipped">Pagado / Sin envío</option>
+          <option value="in_transit">En tránsito</option>
+          <option value="received">Recibidos</option>
+        </select>
+      </div>
+      <div id="ordersList" class="orders-stack"></div>
+    </section>
+
+    <!-- VISTA 4: WISHLIST -->
+    <section id="view-wishlist" class="view">
+      <div class="view-toolbar">
+        <h2>Wishlist</h2>
+        <span class="badge badge-wishlist">Por conseguir</span>
+      </div>
+      <div id="wishlistList" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- Botón flotante principal -->
+  <button id="fabAdd" class="fab-btn" aria-label="Agregar nuevo registro">
+    <span>+</span>
+  </button>
+
+  <!-- Navegación inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="view-collection">
+      <span class="nav-icon">💿</span>
+      <span class="nav-text">Colección</span>
+    </button>
+    <button class="nav-item" data-target="view-binder">
+      <span class="nav-icon">🃏</span>
+      <span class="nav-text">Binder</span>
+    </button>
+    <button class="nav-item" data-target="view-orders">
+      <span class="nav-icon">📦</span>
+      <span class="nav-text">Pedidos</span>
+    </button>
+    <button class="nav-item" data-target="view-wishlist">
+      <span class="nav-icon">💖</span>
+      <span class="nav-text">Wishlist</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: AGREGAR ÍTEM O PEDIDO -->
+  <div id="modalForm" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nuevo Registro</h3>
+        <button id="closeModalForm" class="icon-btn">✕</button>
+      </div>
+
+      <!-- Selector tipo de registro -->
+      <div class="segmented-control">
+        <button type="button" class="seg-btn active" data-form-type="item">Mercancía / PC</button>
+        <button type="button" class="seg-btn" data-form-type="order">Pedido / Envío</button>
+      </div>
+
+      <!-- Formulario Mercancía / Photocard -->
+      <form id="formItem" class="app-form">
+        <div class="form-row">
+          <label>Estado
+            <select name="status" required>
+              <option value="owned">En mi colección</option>
+              <option value="wishlist">Wishlist (Me interesa)</option>
+            </select>
+          </label>
+          <label>Categoría
+            <select name="category" id="itemCategorySelect" required>
+              <option value="photocard">Photocard</option>
+              <option value="album">Álbum</option>
+              <option value="lightstick">Lightstick</option>
+              <option value="other">Otro</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Grupo / Banda
+          <input type="text" name="group" placeholder="Ej. Stray Kids, NewJeans, Twice..." required />
+        </label>
+
+        <div class="form-row">
+          <label>Artista / Miembro
+            <input type="text" name="artist" placeholder="Ej. Felix, Hanni, Grupal..." required />
+          </label>
+          <label>Costo ($ MXN)
+            <input type="number" name="price" step="0.01" min="0" placeholder="0.00" required />
+          </label>
+        </div>
+
+        <label>Nombre / Versión del artículo
+          <input type="text" name="name" placeholder="Ej. 5-STAR Ver. A / POB Soundwave" required />
+        </label>
+
+        <div id="photocardExtraFields">
+          <label>Acabado visual (Efecto 3D)
+            <select name="finish">
+              <option value="holo">Holográfica / Brillo especial ✨</option>
+              <option value="normal">Estándar / Glossy</option>
+              <option value="matte">Mate</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="file-upload-box">
+          <span>📸 Subir foto (se optimiza automáticamente)</span>
+          <input type="file" name="photo" accept="image/*" />
+        </label>
+
+        <button type="submit" class="btn-primary">Guardar en Binder</button>
+      </form>
+
+      <!-- Formulario Pedido -->
+      <form id="formOrder" class="app-form hidden">
+        <div class="form-row">
+          <label>No. de Pedido
+            <input type="text" name="orderNumber" placeholder="Ej. Pedido #3" required />
+          </label>
+          <label>Tienda / Empresa
+            <input type="text" name="store" placeholder="Ej. Weverse, Ktown4u..." required />
+          </label>
+        </div>
+
+        <label>Descripción del pedido
+          <input type="text" name="description" placeholder="Ej. 1 Álbum de X artista" required />
+        </label>
+
+        <div class="form-row">
+          <label>Costo total ($)
+            <input type="number" name="totalCost" step="0.01" min="0" placeholder="0.00" required />
+          </label>
+          <label>Estatus inicial
+            <select name="status">
+              <option value="paid_unshipped">Pagado / No enviado</option>
+              <option value="in_transit">En tránsito</option>
+              <option value="received">Recibido</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Número de guía (opcional si aún no se envía)
+          <input type="text" name="trackingNumber" placeholder="Ej. MX984723109" />
+        </label>
+
+        <button type="submit" class="btn-primary">Registrar Pedido</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY VISOR 3D TIPO POKÉMON TCGP PARA PHOTOCARDS -->
+  <div id="tcgViewer" class="tcg-overlay hidden">
+    <button id="closeTcgViewer" class="tcg-close">✕</button>
+    <div class="tcg-stage">
+      <div id="tcgCard" class="tcg-card" data-finish="holo">
+        <img id="tcgCardImg" src="" alt="Photocard" />
+        <div class="tcg-holo-layer"></div>
+        <div class="tcg-glare-layer"></div>
+      </div>
+    </div>
+    <div class="tcg-meta">
+      <span id="tcgGroup" class="badge badge-wishlist">GRUPO</span>
+      <h3 id="tcgArtist">Artista</h3>
+      <p id="tcgName">Versión / Álbum</p>
+      <small>Desliza tu dedo sobre la carta para ver el efecto ✨</small>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
