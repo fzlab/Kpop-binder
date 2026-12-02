@@ -11,6 +11,17 @@ const STATUS_LABELS = {
 };
 
 let viewer3D;
+let editingItem = null;
+let editingOrder = null;
+let openItemEditorFn = null;
+let openOrderEditorFn = null;
+
+function createId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+}
 
 function showToast(msg) {
   const toast = document.getElementById('toast');
@@ -49,25 +60,61 @@ function initNavigation() {
   });
 }
 
-// Modal y Formularios
+// Modal y Formularios (Crear y Editar)
 function initModalAndForms() {
   const modal = document.getElementById('modalForm');
+  const modalTitle = document.getElementById('modalFormTitle');
+  const typeSelector = document.getElementById('modalTypeSelector');
   const formItem = document.getElementById('formItem');
   const formOrder = document.getElementById('formOrder');
   const segBtns = document.querySelectorAll('.seg-btn');
   const catSelect = document.getElementById('itemCategorySelect');
   const pcExtra = document.getElementById('photocardExtraFields');
+  const itemPhotoLabel = document.getElementById('itemPhotoLabel');
+  const submitItemBtn = document.getElementById('submitItemBtn');
+  const submitOrderBtn = document.getElementById('submitOrderBtn');
 
-  document.getElementById('fabAdd').addEventListener('click', () => modal.classList.remove('hidden'));
-  document.getElementById('closeModalForm').addEventListener('click', () => modal.classList.add('hidden'));
+  function switchFormTab(type) {
+    segBtns.forEach((b) => b.classList.toggle('active', b.dataset.formType === type));
+    const isItem = type === 'item';
+    formItem.classList.toggle('hidden', !isItem);
+    formOrder.classList.toggle('hidden', isItem);
+  }
+
+  function resetModalState() {
+    editingItem = null;
+    editingOrder = null;
+    formItem.reset();
+    formOrder.reset();
+    pcExtra.classList.remove('hidden');
+    typeSelector.classList.remove('hidden');
+    modalTitle.textContent = 'Nuevo Registro';
+    submitItemBtn.textContent = 'Guardar en Binder';
+    submitOrderBtn.textContent = 'Registrar Pedido';
+    itemPhotoLabel.textContent = '📸 Subir foto (se optimiza automáticamente)';
+    switchFormTab('item');
+  }
+
+  function closeModal() {
+    modal.classList.add('hidden');
+    resetModalState();
+  }
+
+  document.getElementById('fabAdd').addEventListener('click', () => {
+    resetModalState();
+    modal.classList.remove('hidden');
+  });
+
+  document.getElementById('closeModalForm').addEventListener('click', closeModal);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
 
   segBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      segBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const isItem = btn.dataset.formType === 'item';
-      formItem.classList.toggle('hidden', !isItem);
-      formOrder.classList.toggle('hidden', isItem);
+      if (editingItem || editingOrder) return;
+      switchFormTab(btn.dataset.formType);
     });
   });
 
@@ -75,15 +122,57 @@ function initModalAndForms() {
     pcExtra.classList.toggle('hidden', catSelect.value !== 'photocard');
   });
 
-  // Guardar Ítem (Colección o Wishlist)
+  openItemEditorFn = (item) => {
+    resetModalState();
+    editingItem = item;
+    modalTitle.textContent = 'Editar Artículo';
+    submitItemBtn.textContent = 'Actualizar Artículo';
+    typeSelector.classList.add('hidden');
+    switchFormTab('item');
+
+    formItem.elements.status.value = item.status || 'owned';
+    formItem.elements.category.value = item.category || 'photocard';
+    formItem.elements.group.value = item.group || '';
+    formItem.elements.artist.value = item.artist || '';
+    formItem.elements.price.value = item.price ?? 0;
+    formItem.elements.name.value = item.name || '';
+    formItem.elements.finish.value = item.finish || 'holo';
+    pcExtra.classList.toggle('hidden', formItem.elements.category.value !== 'photocard');
+    itemPhotoLabel.textContent = item.imageBlob
+      ? '📸 Cambiar foto (opcional, conserva la actual si no eliges otra)'
+      : '📸 Subir foto (se optimiza automáticamente)';
+
+    modal.classList.remove('hidden');
+  };
+
+  openOrderEditorFn = (order) => {
+    resetModalState();
+    editingOrder = order;
+    modalTitle.textContent = 'Editar Pedido';
+    submitOrderBtn.textContent = 'Actualizar Pedido';
+    typeSelector.classList.add('hidden');
+    switchFormTab('order');
+
+    formOrder.elements.orderNumber.value = order.orderNumber || '';
+    formOrder.elements.store.value = order.store || '';
+    formOrder.elements.description.value = order.description || '';
+    formOrder.elements.totalCost.value = order.totalCost ?? 0;
+    formOrder.elements.status.value = order.status || 'paid_unshipped';
+    formOrder.elements.trackingNumber.value = order.trackingNumber || '';
+
+    modal.classList.remove('hidden');
+  };
+
+  // Guardar o Actualizar Ítem (Colección o Wishlist)
   formItem.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(formItem);
     const photoFile = fd.get('photo');
-    const imageBlob = await compressImage(photoFile);
+    const hasNewPhoto = photoFile && photoFile.size > 0;
+    const compressedBlob = hasNewPhoto ? await compressImage(photoFile) : null;
 
     const record = {
-      id: crypto.randomUUID(),
+      id: editingItem ? editingItem.id : createId(),
       status: fd.get('status'),
       category: fd.get('category'),
       group: fd.get('group').trim(),
@@ -91,37 +180,39 @@ function initModalAndForms() {
       name: fd.get('name').trim(),
       price: parseFloat(fd.get('price')) || 0,
       finish: fd.get('finish') || 'normal',
-      imageBlob,
-      createdAt: new Date().toISOString()
+      imageBlob: hasNewPhoto ? compressedBlob : (editingItem ? editingItem.imageBlob : null),
+      createdAt: editingItem ? editingItem.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
+    const wasEditing = Boolean(editingItem);
     await StorageAPI.put('items', record);
-    formItem.reset();
-    modal.classList.add('hidden');
-    showToast('Guardado en tu Binder ✨');
-    renderAll();
+    closeModal();
+    showToast(wasEditing ? 'Artículo actualizado ✨' : 'Guardado en tu Binder ✨');
+    await renderAll();
   });
 
-  // Guardar Pedido
+  // Guardar o Actualizar Pedido
   formOrder.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(formOrder);
     const record = {
-      id: crypto.randomUUID(),
+      id: editingOrder ? editingOrder.id : createId(),
       orderNumber: fd.get('orderNumber').trim(),
       store: fd.get('store').trim(),
       description: fd.get('description').trim(),
       totalCost: parseFloat(fd.get('totalCost')) || 0,
       status: fd.get('status'),
       trackingNumber: fd.get('trackingNumber').trim(),
-      createdAt: new Date().toISOString()
+      createdAt: editingOrder ? editingOrder.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
+    const wasEditing = Boolean(editingOrder);
     await StorageAPI.put('orders', record);
-    formOrder.reset();
-    modal.classList.add('hidden');
-    showToast('Pedido registrado 📦');
-    renderAll();
+    closeModal();
+    showToast(wasEditing ? 'Pedido actualizado 📦' : 'Pedido registrado 📦');
+    await renderAll();
   });
 }
 
@@ -135,8 +226,8 @@ async function renderAll() {
   const photocards = ownedItems.filter((i) => i.category === 'photocard');
 
   // Resumen superior
-  const totalInvested = ownedItems.reduce((acc, i) => acc + i.price, 0);
-  const totalWishlist = wishItems.reduce((acc, i) => acc + i.price, 0);
+  const totalInvested = ownedItems.reduce((acc, i) => acc + (Number(i.price) || 0), 0);
+  const totalWishlist = wishItems.reduce((acc, i) => acc + (Number(i.price) || 0), 0);
   const inTransitCount = orders.filter((o) => o.status !== 'received').length;
 
   document.getElementById('statInvested').textContent = `$${totalInvested.toFixed(2)}`;
@@ -180,27 +271,35 @@ function renderItemGrid(containerId, list, isWishlist) {
         <h3 class="item-title">${item.name}</h3>
         <span class="item-sub">${item.category.toUpperCase()}</span>
         <div class="item-footer">
-          <span class="item-price">$${item.price.toFixed(2)}</span>
-          ${
-            isWishlist
-              ? `<button class="chip-action accent" data-move="${item.id}">✓ Ya lo tengo</button>`
-              : `<button class="chip-action" data-del-item="${item.id}">🗑️</button>`
-          }
+          <span class="item-price">$${(Number(item.price) || 0).toFixed(2)}</span>
+          <div class="card-actions">
+            <button class="chip-action" data-edit-item="${item.id}" title="Editar">✏️ Editar</button>
+            ${
+              isWishlist
+                ? `<button class="chip-action accent" data-move="${item.id}">✓ Ya lo tengo</button>`
+                : `<button class="chip-action" data-del-item="${item.id}" title="Eliminar">🗑️</button>`
+            }
+          </div>
         </div>
       </div>
     `;
 
+    card.querySelector('[data-edit-item]').addEventListener('click', () => {
+      openItemEditorFn?.(item);
+    });
+
     if (isWishlist) {
       card.querySelector('[data-move]').addEventListener('click', async () => {
         item.status = 'owned';
+        item.updatedAt = new Date().toISOString();
         await StorageAPI.put('items', item);
         showToast('¡Movido a tu colección! 💖');
-        renderAll();
+        await renderAll();
       });
     } else {
       card.querySelector('[data-del-item]').addEventListener('click', async () => {
         await StorageAPI.delete('items', item.id);
-        renderAll();
+        await renderAll();
       });
     }
 
@@ -256,7 +355,7 @@ function renderOrders(orders) {
         <span class="badge badge-${order.status}">${STATUS_LABELS[order.status]}</span>
       </div>
       <p class="item-title">${order.description}</p>
-      <span class="item-price">Total: $${order.totalCost.toFixed(2)}</span>
+      <span class="item-price">Total: $${(Number(order.totalCost) || 0).toFixed(2)}</span>
 
       <div class="tracking-box">
         <span>Guía: <strong>${order.trackingNumber || 'Pendiente de envío'}</strong></span>
@@ -268,6 +367,7 @@ function renderOrders(orders) {
       </div>
 
       <div class="order-actions">
+        <button class="chip-action" data-edit-order="${order.id}">✏️ Editar</button>
         ${
           order.status === 'paid_unshipped'
             ? `<button class="chip-action accent" data-next-status="in_transit">Marcar En tránsito 🚚</button>`
@@ -281,6 +381,10 @@ function renderOrders(orders) {
         <button class="chip-action" data-del-order="${order.id}">Eliminar</button>
       </div>
     `;
+
+    card.querySelector('[data-edit-order]').addEventListener('click', () => {
+      openOrderEditorFn?.(order);
+    });
 
     // Copiar guía
     const copyBtn = card.querySelector('[data-copy]');
@@ -300,9 +404,10 @@ function renderOrders(orders) {
         if (guide && guide.trim()) {
           order.trackingNumber = guide.trim();
           order.status = 'in_transit';
+          order.updatedAt = new Date().toISOString();
           await StorageAPI.put('orders', order);
           showToast('Guía guardada y pedido en tránsito 🚚');
-          renderAll();
+          await renderAll();
         }
       });
     }
@@ -312,24 +417,34 @@ function renderOrders(orders) {
     if (nextBtn) {
       nextBtn.addEventListener('click', async () => {
         order.status = nextBtn.dataset.nextStatus;
+        order.updatedAt = new Date().toISOString();
         await StorageAPI.put('orders', order);
         showToast(`Estatus actualizado: ${STATUS_LABELS[order.status]}`);
-        renderAll();
+        await renderAll();
       });
     }
 
     // Eliminar pedido
     card.querySelector('[data-del-order]').addEventListener('click', async () => {
       await StorageAPI.delete('orders', order.id);
-      renderAll();
+      await renderAll();
     });
 
     list.appendChild(card);
   });
 }
 
+// Registro de Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('SW no registrado:', err);
+    });
+  });
+}
+
 // Inicialización
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   initNavigation();
   initModalAndForms();
@@ -339,5 +454,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('filterGroup').addEventListener('change', renderAll);
   document.getElementById('filterOrderStatus').addEventListener('change', renderAll);
 
-  renderAll();
+  try {
+    await renderAll();
+  } catch (err) {
+    console.error('Error al cargar datos iniciales:', err);
+  }
 });
