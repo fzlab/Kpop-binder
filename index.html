@@ -119,16 +119,16 @@
     </button>
   </nav>
 
-  <!-- MODAL: AGREGAR ÍTEM O PEDIDO -->
+  <!-- MODAL: AGREGAR O EDITAR ÍTEM O PEDIDO -->
   <div id="modalForm" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Nuevo Registro</h3>
-        <button id="closeModalForm" class="icon-btn">✕</button>
+        <h3 id="modalFormTitle">Nuevo Registro</h3>
+        <button id="closeModalForm" class="icon-btn" type="button" aria-label="Cerrar modal">✕</button>
       </div>
 
       <!-- Selector tipo de registro -->
-      <div class="segmented-control">
+      <div class="segmented-control" id="modalTypeSelector">
         <button type="button" class="seg-btn active" data-form-type="item">Mercancía / PC</button>
         <button type="button" class="seg-btn" data-form-type="order">Pedido / Envío</button>
       </div>
@@ -136,13 +136,15 @@
       <!-- Formulario Mercancía / Photocard -->
       <form id="formItem" class="app-form">
         <div class="form-row">
-          <label>Estado
+          <label class="field-group">
+            <span>Estado</span>
             <select name="status" required>
               <option value="owned">En mi colección</option>
               <option value="wishlist">Wishlist (Me interesa)</option>
             </select>
           </label>
-          <label>Categoría
+          <label class="field-group">
+            <span>Categoría</span>
             <select name="category" id="itemCategorySelect" required>
               <option value="photocard">Photocard</option>
               <option value="album">Álbum</option>
@@ -152,25 +154,30 @@
           </label>
         </div>
 
-        <label>Grupo / Banda
+        <label class="field-group">
+          <span>Grupo / Banda</span>
           <input type="text" name="group" placeholder="Ej. Stray Kids, NewJeans, Twice..." required />
         </label>
 
         <div class="form-row">
-          <label>Artista / Miembro
+          <label class="field-group">
+            <span>Artista / Miembro</span>
             <input type="text" name="artist" placeholder="Ej. Felix, Hanni, Grupal..." required />
           </label>
-          <label>Costo ($ MXN)
+          <label class="field-group">
+            <span>Costo ($ MXN)</span>
             <input type="number" name="price" step="0.01" min="0" placeholder="0.00" required />
           </label>
         </div>
 
-        <label>Nombre / Versión del artículo
+        <label class="field-group">
+          <span>Nombre / Versión del artículo</span>
           <input type="text" name="name" placeholder="Ej. 5-STAR Ver. A / POB Soundwave" required />
         </label>
 
         <div id="photocardExtraFields">
-          <label>Acabado visual (Efecto 3D)
+          <label class="field-group">
+            <span>Acabado visual (Efecto 3D)</span>
             <select name="finish">
               <option value="holo">Holográfica / Brillo especial ✨</option>
               <option value="normal">Estándar / Glossy</option>
@@ -180,33 +187,38 @@
         </div>
 
         <label class="file-upload-box">
-          <span>📸 Subir foto (se optimiza automáticamente)</span>
+          <span id="itemPhotoLabel">📸 Subir foto (se optimiza automáticamente)</span>
           <input type="file" name="photo" accept="image/*" />
         </label>
 
-        <button type="submit" class="btn-primary">Guardar en Binder</button>
+        <button type="submit" id="submitItemBtn" class="btn-primary">Guardar en Binder</button>
       </form>
 
       <!-- Formulario Pedido -->
       <form id="formOrder" class="app-form hidden">
         <div class="form-row">
-          <label>No. de Pedido
+          <label class="field-group">
+            <span>No. de Pedido</span>
             <input type="text" name="orderNumber" placeholder="Ej. Pedido #3" required />
           </label>
-          <label>Tienda / Empresa
+          <label class="field-group">
+            <span>Tienda / Empresa</span>
             <input type="text" name="store" placeholder="Ej. Weverse, Ktown4u..." required />
           </label>
         </div>
 
-        <label>Descripción del pedido
+        <label class="field-group">
+          <span>Descripción del pedido</span>
           <input type="text" name="description" placeholder="Ej. 1 Álbum de X artista" required />
         </label>
 
         <div class="form-row">
-          <label>Costo total ($)
+          <label class="field-group">
+            <span>Costo total ($)</span>
             <input type="number" name="totalCost" step="0.01" min="0" placeholder="0.00" required />
           </label>
-          <label>Estatus inicial
+          <label class="field-group">
+            <span>Estatus inicial</span>
             <select name="status">
               <option value="paid_unshipped">Pagado / No enviado</option>
               <option value="in_transit">En tránsito</option>
@@ -215,18 +227,19 @@
           </label>
         </div>
 
-        <label>Número de guía (opcional si aún no se envía)
+        <label class="field-group">
+          <span>Número de guía (opcional si aún no se envía)</span>
           <input type="text" name="trackingNumber" placeholder="Ej. MX984723109" />
         </label>
 
-        <button type="submit" class="btn-primary">Registrar Pedido</button>
+        <button type="submit" id="submitOrderBtn" class="btn-primary">Registrar Pedido</button>
       </form>
     </div>
   </div>
 
   <!-- OVERLAY VISOR 3D TIPO POKÉMON TCGP PARA PHOTOCARDS -->
   <div id="tcgViewer" class="tcg-overlay hidden">
-    <button id="closeTcgViewer" class="tcg-close">✕</button>
+    <button id="closeTcgViewer" class="tcg-close" type="button" aria-label="Cerrar visor 3D">✕</button>
     <div class="tcg-stage">
       <div id="tcgCard" class="tcg-card" data-finish="holo">
         <img id="tcgCardImg" src="" alt="Photocard" />
